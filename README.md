@@ -1,5 +1,7 @@
 # Pocket Drums
 
+Logo: `app/src/main/res/drawable/ic_launcher_foreground.xml` (app icon) and `logo.svg` (standalone). In-app mark: `LogoMark` in MainActivity.kt.
+
 Synthesized drum pad app (Kotlin, Jetpack Compose). No audio files, every sound is generated in code.
 
 ## Build an installable APK

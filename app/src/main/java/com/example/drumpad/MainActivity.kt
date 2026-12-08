@@ -10,6 +10,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.core.InfiniteRepeatableSpec
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -147,7 +155,7 @@ fun DrumApp(vm: DrumViewModel) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF05070D))
+            .background(Ink)
             .windowInsetsPadding(WindowInsets.displayCutout)
     ) {
         TopBar(
@@ -226,52 +234,151 @@ private fun KitArea(
     }
 }
 
+private val Ember = Color(0xFFFF7A3D)
+private val Cream = Color(0xFFF3EBDD)
+private val Ink = Color(0xFF0B0E14)
+private val PanelBg = Color(0xF2111620)
+private val Muted = Color(0xFF9AA3B2)
+
+/** Pocket Drums logo mark: a drum head seen from above, with a sound burst in the middle. */
+@Composable
+fun LogoMark(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    Canvas(modifier.size(size)) {
+        val r = this.size.minDimension / 2f
+        val c = center
+        // tile
+        drawRoundRect(
+            Brush.linearGradient(listOf(Color(0xFF1B2130), Color(0xFF0A0D13))),
+            cornerRadius = CornerRadius(r * 0.46f)
+        )
+        // rim
+        drawCircle(
+            Brush.sweepGradient(listOf(Color(0xFFFFB27A), Ember, Color(0xFFD9481C), Ember, Color(0xFFFFB27A)), center = c),
+            r * 0.70f, c
+        )
+        // head
+        drawCircle(Brush.radialGradient(listOf(Cream, Color(0xFFCFC5B2)), center = c, radius = r * 0.6f), r * 0.58f, c)
+        drawCircle(Color(0xFF1A1F2B), r * 0.46f, c)
+        // lugs
+        for (i in 0 until 8) {
+            val a = i * PI / 4.0 + PI / 8.0
+            drawCircle(
+                Cream, r * 0.028f,
+                Offset(c.x + (cos(a) * r * 0.64f).toFloat(), c.y + (sin(a) * r * 0.64f).toFloat())
+            )
+        }
+        // sound bars
+        val heights = floatArrayOf(0.16f, 0.30f, 0.42f, 0.30f, 0.16f)
+        val bw = r * 0.07f
+        val gap = r * 0.115f
+        heights.forEachIndexed { i, h ->
+            val x = c.x + (i - 2) * gap
+            val hh = r * h
+            drawRoundRect(
+                if (i == 2) Ember else Cream,
+                topLeft = Offset(x - bw / 2f, c.y - hh / 2f),
+                size = Size(bw, hh),
+                cornerRadius = CornerRadius(bw / 2f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BarButton(
+    label: String,
+    color: Color,
+    active: Boolean = false,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit
+) {
+    Row(
+        Modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .background(if (active) color.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
+            .border(1.dp, if (active) color else Color.White.copy(alpha = 0.10f), RoundedCornerShape(19.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        icon()
+        Text(label, color = if (active) color else Color(0xFFE5E7EB), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 @Composable
 private fun TopBar(vm: DrumViewModel, onMenu: () -> Unit, onMixer: () -> Unit, onReset: () -> Unit) {
+    val recording = vm.isRecording
+    val pulse by rememberInfiniteTransition(label = "rec").animateFloat(
+        initialValue = 1f, targetValue = 0.35f,
+        animationSpec = InfiniteRepeatableSpec(tween(650), RepeatMode.Reverse),
+        label = "recPulse"
+    )
     Row(
         Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .background(Color(0xFF03050B))
-            .padding(horizontal = 8.dp),
+            .height(58.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF131824), Color(0xFF080B12))))
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onMenu) {
-            Icon(Icons.Default.Menu, contentDescription = "Customize sounds", tint = Color.White)
+        LogoMark(38.dp)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Row {
+                Text("POCKET", color = Cream, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                Text(" DRUMS", color = Ember, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+            }
+            Text("synth drum kit", color = Muted, fontSize = 10.sp)
         }
-        IconButton(onClick = onReset) {
-            Icon(Icons.Default.Refresh, contentDescription = "Reset all sounds", tint = Color(0xFFF59E0B))
+        Spacer(Modifier.width(20.dp))
+
+        BarButton("Sounds", Ember, onClick = onMenu) {
+            Icon(Icons.Default.Menu, contentDescription = "Customize sounds", tint = Cream, modifier = Modifier.size(18.dp))
         }
-        TextButton(onClick = onMixer) {
-            Text("MIXER", color = Color(0xFF22C55E), fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        }
-        IconButton(onClick = { vm.togglePlay() }) {
-            Icon(
-                Icons.Default.PlayArrow,
-                contentDescription = "Play recording",
-                tint = if (vm.isPlaying) Color(0xFF22C55E) else Color(0xFF3B82F6),
-                modifier = Modifier.size(32.dp)
-            )
-        }
-        IconButton(onClick = { vm.toggleRecord() }) {
-            val recording = vm.isRecording
-            Canvas(Modifier.size(24.dp)) {
-                if (recording) {
-                    drawRoundRect(Color(0xFFEF4444), cornerRadius = CornerRadius(size.minDimension * 0.15f))
-                } else {
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFF6B6B), Color(0xFFB91C1C))))
+        Spacer(Modifier.width(8.dp))
+        BarButton("Mixer", Color(0xFF22C55E), onClick = onMixer) {
+            Canvas(Modifier.size(18.dp)) {
+                val w = size.width
+                for (i in 0 until 3) {
+                    val x = w * (0.2f + 0.3f * i)
+                    drawLine(Color(0xFF22C55E), Offset(x, size.height * 0.1f), Offset(x, size.height * 0.9f),
+                        strokeWidth = 2.5f, cap = StrokeCap.Round)
+                    drawCircle(Cream, w * 0.1f, Offset(x, size.height * (0.7f - 0.2f * i)))
                 }
             }
         }
         Spacer(Modifier.weight(1f))
-        Text(
-            "POCKET DRUMS",
-            color = Color(0xFFFF7A59),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Black,
-            fontStyle = FontStyle.Italic,
-            modifier = Modifier.padding(end = 12.dp)
-        )
+
+        IconButton(onClick = onReset) {
+            Icon(Icons.Default.Refresh, contentDescription = "Reset all sounds", tint = Color(0xFFF59E0B))
+        }
+        Spacer(Modifier.width(4.dp))
+        BarButton(
+            if (vm.isPlaying) "Playing" else "Play",
+            Color(0xFF3B82F6), active = vm.isPlaying, onClick = { vm.togglePlay() }
+        ) {
+            Icon(
+                Icons.Default.PlayArrow, contentDescription = "Play recording",
+                tint = if (vm.isPlaying) Color(0xFF3B82F6) else Color(0xFF93C5FD),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        BarButton(
+            if (recording) "Stop" else "Rec",
+            Color(0xFFEF4444), active = recording, onClick = { vm.toggleRecord() }
+        ) {
+            Canvas(Modifier.size(14.dp)) {
+                if (recording) {
+                    drawRoundRect(Color(0xFFEF4444).copy(alpha = pulse), cornerRadius = CornerRadius(size.minDimension * 0.18f))
+                } else {
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFFF8A8A), Color(0xFFB91C1C))))
+                }
+            }
+        }
     }
 }
 
@@ -301,21 +408,28 @@ private fun DrumKitView(vm: DrumViewModel, onPadHit: (Int) -> Unit, modifier: Mo
         val offX = (wPx - DrumKit.REF_W * s) / 2f
         val offY = (hPx - DrumKit.REF_H * s) / 2f
 
-        // Floor + mat
+        // Stage: dark backdrop with a soft spotlight, then the mat
         Canvas(Modifier.fillMaxSize()) {
-            drawRect(Brush.verticalGradient(listOf(Color(0xFF3A2A20), Color(0xFF241810))))
-            val plank = size.height / 8f
-            for (i in 1 until 8) {
-                drawLine(
-                    Color.Black.copy(alpha = 0.25f),
-                    Offset(0f, plank * i), Offset(size.width, plank * i), strokeWidth = 3f
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF10141D), Color(0xFF07090E))))
+            drawRect(
+                Brush.radialGradient(
+                    listOf(Color(0x40FF7A3D), Color.Transparent),
+                    center = Offset(size.width / 2f, size.height * 0.45f),
+                    radius = size.width * 0.5f
                 )
-            }
+            )
             drawRoundRect(
-                Color(0xFF14171C),
+                Brush.verticalGradient(listOf(Color(0xFF1A1F29), Color(0xFF0F1218))),
                 topLeft = Offset(offX + 110f * s, offY),
                 size = Size(2150f * s, DrumKit.REF_H * s),
                 cornerRadius = CornerRadius(60f * s)
+            )
+            drawRoundRect(
+                Color.White.copy(alpha = 0.06f),
+                topLeft = Offset(offX + 110f * s, offY),
+                size = Size(2150f * s, DrumKit.REF_H * s),
+                cornerRadius = CornerRadius(60f * s),
+                style = Stroke(2f)
             )
         }
 
@@ -497,8 +611,9 @@ private fun CustomizePanel(
             .fillMaxHeight()
             .width(380.dp)
             .pointerInput(Unit) { detectTapGestures { } }, // swallow touches so pads underneath don't fire
-        color = Color(0xF20D1017),
-        shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
+        color = PanelBg,
+        shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Column(
             Modifier
@@ -529,7 +644,10 @@ private fun CustomizePanel(
                 }
             }
 
-            Text(pad.label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = pad.color)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(pad.color))
+                Text(pad.label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            }
 
             // Custom WAV sound
             Text(
@@ -537,7 +655,7 @@ private fun CustomizePanel(
                 fontSize = 12.sp, color = Color(0xFF9AA3B2), maxLines = 1
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = {
+                Button(colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink), onClick = {
                     pickFor = selected
                     picker.launch(arrayOf("audio/*", "application/octet-stream"))
                 }) { Text("Load WAV") }
@@ -602,7 +720,7 @@ private fun CustomizePanel(
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { vm.hit(selected) }) { Text("Test") }
+                Button(colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink), onClick = { vm.hit(selected) }) { Text("Test") }
                 OutlinedButton(onClick = { vm.resetPad(selected) }) { Text("Reset this pad") }
             }
         }
@@ -633,7 +751,10 @@ private fun ParamSlider(
             value = value,
             onValueChange = onChange,
             valueRange = range,
-            onValueChangeFinished = onDone
+            onValueChangeFinished = onDone,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = Ember, activeTrackColor = Ember, inactiveTrackColor = Color(0xFF2A3040)
+            )
         )
     }
 }
@@ -646,8 +767,9 @@ private fun MixerPanel(vm: DrumViewModel, onClose: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .pointerInput(Unit) { detectTapGestures { } }, // swallow touches so pads underneath don't fire
-        color = Color(0xF20D1017),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        color = PanelBg,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
