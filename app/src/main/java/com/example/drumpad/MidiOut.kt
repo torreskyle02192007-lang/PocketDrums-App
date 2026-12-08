@@ -16,7 +16,7 @@ class MidiOut(ctx: Context) {
     private val h = Handler(Looper.getMainLooper())
     @Volatile private var port: MidiInputPort? = null
 
-    private val notes = intArrayOf(49, 55, 57, 51, 48, 40, 46, 42, 38, 41, 36)
+    private val notes = intArrayOf(49, 55, 57, 51, 48, 40, 46, 42, 38, 41, 36, 36, 46)
 
     fun connect() {
         val m = mgr ?: return

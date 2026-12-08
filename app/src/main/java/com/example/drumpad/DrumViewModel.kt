@@ -37,7 +37,9 @@ data class Pad(
     val r: Float,
     val color: Color,            // cymbal band / drum rim color
     val isCymbal: Boolean,
-    val head: Color = Color(0xFF6B6459)
+    val head: Color = Color(0xFF6B6459),
+    val z: Int = id,             // draw order (lower is drawn first / underneath)
+    val shown: String = label    // text painted on the pad
 )
 
 object DrumKit {
@@ -56,7 +58,11 @@ object DrumKit {
         Pad(7, "CLOSED HH", PadType.CLOSED_HAT, 2070f, 560f, 165f, Color(0xFF8B5CF6), true),
         Pad(8, "SNARE", PadType.SNARE, 1200f, 575f, 205f, Color(0xFFD81F3A), false),
         Pad(9, "FLOOR", PadType.FLOOR_TOM, 265f, 675f, 225f, Color(0xFF3B82F6), false),
-        Pad(10, "KICK", PadType.KICK, 800f, 800f, 120f, Color(0xFF22C55E), false, Color(0xFF2A2D33))
+        Pad(10, "KICK", PadType.KICK, 800f, 780f, 145f, Color(0xFF22C55E), false, Color(0xFF2A2D33)),
+        // Second kick (right) and second open hi-hat (right, under the closed hat). Appended so
+        // saved settings for the original pads keep their ids.
+        Pad(11, "KICK 2", PadType.KICK, 1600f, 780f, 145f, Color(0xFF16A34A), false, Color(0xFF2A2D33), shown = "KICK"),
+        Pad(12, "OPEN HH 2", PadType.OPEN_HAT, 2110f, 785f, 140f, Color(0xFFD2691E), true, z = 6, shown = "OPEN HH")
     )
 }
 
@@ -67,7 +73,7 @@ class DrumViewModel(app: Application) : AndroidViewModel(app) {
     private val midi = MidiOut(app)
     private val prefs = app.getSharedPreferences("drum_prefs", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val openHatId = DrumKit.pads.first { it.type == PadType.OPEN_HAT }.id
+    private val openHatIds = DrumKit.pads.filter { it.type == PadType.OPEN_HAT }.map { it.id }
 
     /** Current sound settings, indexed by pad id. */
     val params = mutableStateListOf<SoundParams>()
@@ -133,7 +139,7 @@ class DrumViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun fire(id: Int) {
-        if (DrumKit.pads[id].type == PadType.CLOSED_HAT) engine.stop(openHatId) // hi-hat choke
+        if (DrumKit.pads[id].type == PadType.CLOSED_HAT) openHatIds.forEach { engine.stop(it) } // hi-hat choke
         engine.trigger(id)
         val vel = (gains[id] * master * 127f).roundToInt().coerceIn(0, 127)
         if (vel > 0) midi.hit(id, vel) // mixer volume also scales MIDI velocity

@@ -116,7 +116,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (CrashViewer.setup(this)) return
-        if (CrashViewer.setup(this)) return
         volumeControlStream = AudioManager.STREAM_MUSIC
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -321,7 +320,7 @@ private fun DrumKitView(vm: DrumViewModel, onPadHit: (Int) -> Unit, modifier: Mo
         }
 
         // Pads
-        pads.forEach { pad ->
+        pads.sortedBy { it.z }.forEach { pad ->
             PadView(
                 pad = pad,
                 flash = flashes[pad.id],
@@ -408,7 +407,7 @@ private fun PadView(pad: Pad, flash: Animatable<Float, AnimationVector1D>, modif
         paint.textSize = r * 0.2f
         paint.color = if (pad.isCymbal) 0xCC2B1608.toInt() else 0xFFFFFFFF.toInt()
         drawIntoCanvas {
-            it.nativeCanvas.drawText(pad.label, c.x, c.y + r * 0.6f, paint)
+            it.nativeCanvas.drawText(pad.shown, c.x, c.y + r * 0.6f, paint)
         }
 
         val f = flash.value

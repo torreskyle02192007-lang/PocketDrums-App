@@ -28,6 +28,7 @@ Copy `app-debug.apk` to the phone, open it, and allow "install unknown apps" whe
 3. FL Studio: Options > MIDI Settings > Input > select the Android device > Enable.
 4. Load FPC (or any drum plugin). Pads send General MIDI notes on channel 10:
    Kick 36, Snare 38, Low Snare 40, Floor 41, Closed HH 42, Tom 48, Open HH 46, Crash 49, Ride 51, Splash 55, Crash 2 57.
+   The second kick (right) also sends 36 and the second open hi-hat (right) also sends 46.
 
 ## Mixer (volume knobs)
 Tap **MIXER** in the top bar. There is one knob per drum/cymbal plus a MASTER knob.
